@@ -1,0 +1,543 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Podcast Co-Host Scheduler</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .container {
+      margin-top: 40px;
+      background: #111827;
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 800px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      text-align: center;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    label {
+      font-size: 14px;
+    }
+    input[type="date"] {
+      background: #020617;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 6px 8px;
+      color: #e5e7eb;
+      font-size: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      font-weight: 600;
+      transition: transform 0.05s ease, box-shadow 0.1s ease, background 0.1s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover {
+      background: #1d4ed8;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+      transform: translateY(-1px);
+    }
+    button.secondary {
+      background: #111827;
+      border: 1px solid #4b5563;
+      color: #e5e7eb;
+    }
+    button.secondary:hover {
+      background: #020617;
+    }
+    .slots {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .slot {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .slot.open {
+      background: rgba(248, 113, 113, 0.08);
+      border-color: #f97316;
+    }
+    .slot.filled {
+      background: rgba(34, 197, 94, 0.08);
+      border-color: #22c55e;
+    }
+    .slot-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 150px;
+    }
+    .time-range {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .status {
+      font-size: 12px;
+    }
+    .status.open {
+      color: #fb923c;
+    }
+    .status.filled {
+      color: #4ade80;
+    }
+    .slot-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex: 2;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-label {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .field-input {
+      background: #020617;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      padding: 6px 8px;
+      font-size: 13px;
+      color: #e5e7eb;
+      min-width: 120px;
+    }
+    .summary {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid #1f2937;
+      font-size: 13px;
+      color: #9ca3af;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .summary span {
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+    .export-section {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #1f2937;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .export-header {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .export-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .export-textarea {
+      width: 100%;
+      min-height: 140px;
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #374151;
+      padding: 10px;
+      color: #e5e7eb;
+      font-size: 13px;
+      font-family: monospace;
+      resize: vertical;
+      box-sizing: border-box;
+    }
+    .copy-status {
+      font-size: 12px;
+      color: #4ade80;
+      min-height: 16px;
+    }
+    @media (min-width: 640px) {
+      .slots {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Podcast Co-Host Scheduler</h1>
+    <div class="subtitle">
+      Time block: <strong>4:00 PM – 12:00 AM</strong> | 1 co-host per hour (Name, Email, Age)
+    </div>
+
+    <div class="controls">
+      <div>
+        <label for="scheduleDate">Date:</label><br />
+        <input type="date" id="scheduleDate" />
+      </div>
+      <div style="display:flex; align-items:flex-end; gap:8px;">
+        <button id="todayBtn">Today</button>
+        <button class="secondary" id="clearDayBtn">Clear this day</button>
+        <button class="secondary" id="refreshExportBtn">Grab schedule</button>
+      </div>
+    </div>
+
+    <div class="slots" id="slotsContainer"></div>
+
+    <div class="summary" id="summary">
+      <div>Open hours: <span id="openCount">0</span></div>
+      <div>Filled hours: <span id="filledCount">0</span></div>
+    </div>
+
+    <div class="export-section">
+      <div class="export-header">Grabbed schedule for chat</div>
+      <div class="export-controls">
+        <div style="font-size:12px; color:#9ca3af;">
+          This text updates from the current date’s schedule.
+        </div>
+        <button id="copyScheduleBtn">Copy schedule</button>
+      </div>
+      <textarea id="exportTextarea" class="export-textarea" readonly></textarea>
+      <div id="copyStatus" class="copy-status"></div>
+    </div>
+  </div>
+
+  <script>
+    const START_HOUR = 16;
+    const END_HOUR = 24;
+    const slotsContainer = document.getElementById("slotsContainer");
+    const scheduleDateInput = document.getElementById("scheduleDate");
+    const todayBtn = document.getElementById("todayBtn");
+    const clearDayBtn = document.getElementById("clearDayBtn");
+    const refreshExportBtn = document.getElementById("refreshExportBtn");
+    const openCountEl = document.getElementById("openCount");
+    const filledCountEl = document.getElementById("filledCount");
+    const exportTextarea = document.getElementById("exportTextarea");
+    const copyScheduleBtn = document.getElementById("copyScheduleBtn");
+    const copyStatus = document.getElementById("copyStatus");
+
+    function pad(num) { return num.toString().padStart(2, "0"); }
+
+    function formatHour(h) {
+      const suffix = h >= 12 ? "PM" : "AM";
+      let hour = h % 12;
+      if (hour === 0) hour = 12;
+      return `${hour}:00 ${suffix}`;
+    }
+
+    function getSlotKey(dateStr) { return `podcast_schedule_${dateStr}`; }
+
+    function getSelectedDate() { return scheduleDateInput.value; }
+
+    function setToday() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = pad(today.getMonth() + 1);
+      const dd = pad(today.getDate());
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+      scheduleDateInput.value = todayStr;
+      loadSchedule(todayStr);
+      updateExport(todayStr);
+    }
+
+    function generateEmptySchedule() {
+      const schedule = [];
+      for (let h = START_HOUR; h < END_HOUR; h++) {
+        schedule.push({ hour: h, name: "", email: "", age: "" });
+      }
+      return schedule;
+    }
+
+    function loadSchedule(dateStr) {
+      if (!dateStr) return;
+      const key = getSlotKey(dateStr);
+      const stored = localStorage.getItem(key);
+      let schedule;
+      if (stored) {
+        schedule = JSON.parse(stored);
+        schedule.forEach(slot => {
+          slot.name = slot.name || "";
+          slot.email = slot.email || "";
+          slot.age = slot.age || "";
+        });
+      } else {
+        schedule = generateEmptySchedule();
+        localStorage.setItem(key, JSON.stringify(schedule));
+      }
+      renderSlots(schedule);
+      updateSummary(schedule);
+    }
+
+    function saveSchedule(dateStr, schedule) {
+      const key = getSlotKey(dateStr);
+      localStorage.setItem(key, JSON.stringify(schedule));
+      updateSummary(schedule);
+      updateExport(dateStr);
+    }
+
+    function isFilled(slot) {
+      return slot.name && slot.name.trim() !== "" &&
+             slot.email && slot.email.trim() !== "" &&
+             slot.age && slot.age.toString().trim() !== "";
+    }
+
+    function renderSlots(schedule) {
+      slotsContainer.innerHTML = "";
+      let openCount = 0;
+      let filledCount = 0;
+
+      schedule.forEach((slot, index) => {
+        const filled = isFilled(slot);
+        if (filled) filledCount++; else openCount++;
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "slot " + (filled ? "filled" : "open");
+
+        const info = document.createElement("div");
+        info.className = "slot-info";
+
+        const timeRange = document.createElement("div");
+        timeRange.className = "time-range";
+        const startLabel = formatHour(slot.hour);
+        const endLabel = formatHour(slot.hour + 1 === 24 ? 0 : slot.hour + 1);
+        timeRange.textContent = `${startLabel} – ${endLabel}`;
+
+        const status = document.createElement("div");
+        status.className = "status";
+        if (filled) {
+          status.classList.add("filled");
+          status.textContent = "Filled";
+        } else {
+          status.classList.add("open");
+          status.textContent = "Open (need co-host details)";
+        }
+
+        info.appendChild(timeRange);
+        info.appendChild(status);
+
+        const actions = document.createElement("div");
+        actions.className = "slot-actions";
+
+        const groupName = document.createElement("div");
+        groupName.className = "field-group";
+        const labelName = document.createElement("div");
+        labelName.className = "field-label";
+        labelName.textContent = "Name";
+        const inputName = document.createElement("input");
+        inputName.type = "text";
+        inputName.placeholder = "Co-host name";
+        inputName.value = slot.name || "";
+        inputName.className = "field-input";
+        groupName.appendChild(labelName);
+        groupName.appendChild(inputName);
+
+        const groupEmail = document.createElement("div");
+        groupEmail.className = "field-group";
+        const labelEmail = document.createElement("div");
+        labelEmail.className = "field-label";
+        labelEmail.textContent = "Email";
+        const inputEmail = document.createElement("input");
+        inputEmail.type = "email";
+        inputEmail.placeholder = "Co-host email";
+        inputEmail.value = slot.email || "";
+        inputEmail.className = "field-input";
+        groupEmail.appendChild(labelEmail);
+        groupEmail.appendChild(inputEmail);
+
+        const groupAge = document.createElement("div");
+        groupAge.className = "field-group";
+        const labelAge = document.createElement("div");
+        labelAge.className = "field-label";
+        labelAge.textContent = "Age";
+        const inputAge = document.createElement("input");
+        inputAge.type = "number";
+        inputAge.min = "0";
+        inputAge.placeholder = "Age";
+        inputAge.value = slot.age || "";
+        inputAge.className = "field-input";
+        inputAge.style.maxWidth = "70px";
+        groupAge.appendChild(labelAge);
+        groupAge.appendChild(inputAge);
+
+        const saveBtn = document.createElement("button");
+        saveBtn.textContent = "Save";
+
+        saveBtn.addEventListener("click", () => {
+          const dateStr = getSelectedDate();
+          if (!dateStr) return;
+          const key = getSlotKey(dateStr);
+          const stored = localStorage.getItem(key);
+          const currentSchedule = stored ? JSON.parse(stored) : generateEmptySchedule();
+
+          if (!currentSchedule[index]) {
+            currentSchedule[index] = { hour: slot.hour, name: "", email: "", age: "" };
+          }
+
+          currentSchedule[index].name = inputName.value.trim();
+          currentSchedule[index].email = inputEmail.value.trim();
+          currentSchedule[index].age = inputAge.value.trim();
+
+          saveSchedule(dateStr, currentSchedule);
+          loadSchedule(dateStr);
+        });
+
+        actions.appendChild(groupName);
+        actions.appendChild(groupEmail);
+        actions.appendChild(groupAge);
+        actions.appendChild(saveBtn);
+
+        wrapper.appendChild(info);
+        wrapper.appendChild(actions);
+        slotsContainer.appendChild(wrapper);
+      });
+
+      openCountEl.textContent = openCount;
+      filledCountEl.textContent = filledCount;
+    }
+
+    function updateSummary(schedule) {
+      let openCount = 0;
+      let filledCount = 0;
+      schedule.forEach(slot => {
+        if (isFilled(slot)) filledCount++; else openCount++;
+      });
+      openCountEl.textContent = openCount;
+      filledCountEl.textContent = filledCount;
+    }
+
+    function buildExportText(dateStr, schedule) {
+      if (!dateStr || !schedule) return "";
+      const dateLabel = new Date(dateStr).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+
+      let lines = [];
+      lines.push(`Podcast Schedule – ${dateLabel}`);
+      lines.push("Time	|	Name	|	Email	|	Age");
+      lines.push("------------------------------------------------------");
+
+      schedule.forEach(slot => {
+        const startLabel = formatHour(slot.hour);
+        const endLabel = formatHour(slot.hour + 1 === 24 ? 0 : slot.hour + 1);
+        const range = `${startLabel} - ${endLabel}`;
+        const name = slot.name && slot.name.trim() !== "" ? slot.name.trim() : "-";
+        const email = slot.email && slot.email.trim() !== "" ? slot.email.trim() : "-";
+        const age = slot.age && slot.age.toString().trim() !== "" ? slot.age.toString().trim() : "-";
+        lines.push(`${range}	|	${name}	|	${email}	|	${age}`);
+      });
+
+      return lines.join("\n");
+    }
+
+    function updateExport(dateStr) {
+      if (!dateStr) {
+        exportTextarea.value = "";
+        return;
+      }
+      const key = getSlotKey(dateStr);
+      const stored = localStorage.getItem(key);
+      let schedule;
+      if (stored) {
+        schedule = JSON.parse(stored);
+        schedule.forEach(slot => {
+          slot.name = slot.name || "";
+          slot.email = slot.email || "";
+          slot.age = slot.age || "";
+        });
+      } else {
+        schedule = generateEmptySchedule();
+        localStorage.setItem(key, JSON.stringify(schedule));
+      }
+      exportTextarea.value = buildExportText(dateStr, schedule);
+    }
+
+    scheduleDateInput.addEventListener("change", () => {
+      const dateStr = getSelectedDate();
+      if (!dateStr) return;
+      loadSchedule(dateStr);
+      updateExport(dateStr);
+    });
+
+    todayBtn.addEventListener("click", () => {
+      setToday();
+    });
+
+    clearDayBtn.addEventListener("click", () => {
+      const dateStr = getSelectedDate();
+      if (!dateStr) return;
+      const schedule = generateEmptySchedule();
+      saveSchedule(dateStr, schedule);
+      renderSlots(schedule);
+      updateExport(dateStr);
+    });
+
+    refreshExportBtn.addEventListener("click", () => {
+      const dateStr = getSelectedDate();
+      if (!dateStr) return;
+      updateExport(dateStr);
+    });
+
+    copyScheduleBtn.addEventListener("click", async () => {
+      const text = exportTextarea.value;
+      if (!text.trim()) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyStatus.textContent = "Schedule copied! You can paste it in chat.";
+        setTimeout(() => { copyStatus.textContent = ""; }, 3000);
+      } catch (e) {
+        copyStatus.textContent = "Couldn't copy automatically. Please select and copy manually.";
+      }
+    });
+
+    setToday();
+  </script>
+</body>
+</html>
